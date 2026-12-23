@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what changed and why, in a few lines.
 
+## 2026-12-23 · Setup script: Basics or Full
+- The README's first-time setup script now asks for **Basics** (winget, App Installer, Windows App, Prevent Computer Sleep) or **Full** (Basics plus Azure VPN Client, WinSCP and the DigiCert certificates).
+- It restarts itself as administrator, so it can be pasted into any PowerShell window.
+- One failed app no longer stops the rest; failures are listed at the end.
+- Docs only; nothing deploys.
+
 ## 2026-12-12 · Handover
 - New `HANDOVER.md` (state, rules, gotchas, open items) and `PROMPTS.md` (every prompt, one line: asked → done), plus a short `CLAUDE.md` pointing Claude Code at them.
 - Docs only; nothing deploys.

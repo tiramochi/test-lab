@@ -68,3 +68,4 @@ Every prompt from the original session, one line each: what was asked → what w
 47. "Couldn't find a search domain, how do I check?" → `ipconfig getoption`, reverse `dig`, router page.
 48. "Router doesn't serve names, what else without hosts file or Tailscale client?" → DHCP reservation and IP; optional sslip.io name or own A record.
 49. "Make a handover doc and a one-line-per-prompt file in the repo" → wrote `HANDOVER.md`, this file, and a `CLAUDE.md` pointer.
+50. "Make the README bootstrap script self-contained and self-elevating, with a basics and a full option" → rewrote it with a Basics/Full menu; tested with Windows commands stubbed, not yet on a real PC.
