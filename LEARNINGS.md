@@ -2,6 +2,14 @@
 
 What setting up Test Lab taught, so the next setup (or the next app) skips the mistakes. A few lines each.
 
+## GitHub buttons only (December 2026)
+- **A web page for one VM cost more work than the VM.** It needed its own tenant, Key Vault, app plan and a token that expires. Two workflow buttons do the same job.
+- **No tokens needed.** Azure trusts the repo's `main` branch directly. A managed identity is enough, with no app registration.
+- **Workflow inputs show in the log.** A step prints its `env:` values before any mask applies. Read private inputs from `$GITHUB_EVENT_PATH`, then mask them.
+- **Timers stop in quiet public repos** after 60 days, so the build turns the nightly delete back on each time.
+
+The sections below are about the old web page version, removed on 2026-12-24.
+
 ## Setup order
 - **A new web app starts empty.** With a start command (`gunicorn … app:app`) and no code, it fails with *exit code 3* again and again, then Azure stops it. Deploy the code right after the setup script, then `az webapp start`.
 - **Finish the GitHub setup before expecting the page to work.** The code only arrives through the deploy workflow (or `deploy.ps1` by hand).

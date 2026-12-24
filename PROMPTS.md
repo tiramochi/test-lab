@@ -69,3 +69,7 @@ Every prompt from the original session, one line each: what was asked → what w
 48. "Router doesn't serve names, what else without hosts file or Tailscale client?" → DHCP reservation and IP; optional sslip.io name or own A record.
 49. "Make a handover doc and a one-line-per-prompt file in the repo" → wrote `HANDOVER.md`, this file, and a `CLAUDE.md` pointer.
 50. "Make the README bootstrap script self-contained and self-elevating, with a basics and a full option" → rewrote it with a Basics/Full menu; tested with Windows commands stubbed, not yet on a real PC.
+
+## GitHub buttons only
+
+51. "Update the current test lab to be GitHub buttons only; can the Actions be made without tokens?" → yes, no tokens; removed the web page, sign-in and Key Vault, added `setup.ps1` and a nightly delete. Tested with stand-ins only.

@@ -1,74 +1,81 @@
-# Build the Test Lab (network + VM in testlab-<suffix>) from bicep/lab.bicep.
-# The nightly cleanup deletes it at 19:00 JST; this puts it back in about 5–10 minutes.
-#
-# Ways to run it:
-#   - the "Build lab" button on the Test Lab web page (it sends your current IP), or
-#   - GitHub > Actions > "Test Lab · build lab" > Run workflow (type your IP, or leave it
-#     empty to use the repo variable TESTLAB_CLIENT_IP), or
-#   - on a timer: uncomment `schedule` below (uses TESTLAB_CLIENT_IP).
-# Running it while the lab exists only updates the Remote Desktop rule to the new IP.
-#
-# No secrets to type: the VM username and password come from Key Vault (lab.bicep).
-# If this repo is public, its logs are public too: nothing below prints an IP address.
-#
-# One-time setup: setup-github.ps1 (environment "testlab" + secrets).
-
-name: Test Lab · build lab
+# Builds the lab VM in 5 to 10 minutes. Run it again to change the allowed IP address.
+# This repo can be public, and then its run pages are public too: no IP address may be shown there.
+name: Build lab
 
 on:
   workflow_dispatch:
     inputs:
       client_ip:
-        description: "Your public IPv4 address for Remote Desktop (empty = repo variable TESTLAB_CLIENT_IP)"
+        description: "IPv4 address of the PC you connect from (empty = the saved one)"
         required: false
         default: ""
-  # schedule:
-  #   - cron: "30 23 * * 0-4"   # 08:30 JST Monday–Friday (GitHub uses UTC)
 
 permissions:
   id-token: write   # sign in to Azure without a stored password
   contents: read
+  actions: write    # turn the nightly delete back on
 
 concurrency:
-  group: testlab-lab   # shared with the delete: never build and delete at the same time
+  group: testlab-lab   # never build and delete at the same time
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    environment: testlab   # the build sign-in is trusted for this environment only
+    if: github.ref == 'refs/heads/main'
     steps:
-      - name: Check the IP address
+      - name: Check the settings
         env:
-          INPUT_IP: ${{ inputs.client_ip }}
-          SAVED_IP: ${{ vars.TESTLAB_CLIENT_IP }}
+          SAVED_IP: ${{ secrets.CLIENT_IP }}
+          VM_PASSWORD: ${{ secrets.VM_PASSWORD }}
         run: |
-          ip="${INPUT_IP:-$SAVED_IP}"
-          ip="$(echo "$ip" | tr -d '[:space:]')"
+          # Read the typed address from the event file. As an env value it would show in the log.
+          ip="$(jq -r '.inputs.client_ip // ""' "$GITHUB_EVENT_PATH" | tr -d '[:space:]')"
+          ip="${ip:-$SAVED_IP}"
           if [ -n "$ip" ]; then echo "::add-mask::$ip"; fi
-          if ! echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
-            echo "::error::No valid IPv4 address. Type it when running the workflow, or set the repo variable TESTLAB_CLIENT_IP."
+          if ! python3 -c 'import ipaddress,sys; sys.exit(not ipaddress.IPv4Address(sys.argv[1]).is_global)' "$ip" 2>/dev/null; then
+            echo "::error::No valid public IPv4 address. Look up \"what is my IP\" on the PC you connect from and type it in."
             exit 1
           fi
+          if [ -z "$VM_PASSWORD" ]; then echo "::error::VM_PASSWORD is missing. Run setup.ps1."; exit 1; fi
           echo "CLIENT_IP=$ip" >> "$GITHUB_ENV"
+
+      # GitHub turns timers off in a public repo after 60 days without activity
+      - name: Make sure the nightly delete is on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/testlab-delete.yml/enable"
 
       - uses: actions/checkout@v4
 
-      - name: Sign in to Azure
-        uses: azure/login@v2
+      - uses: azure/login@v2
         with:
-          client-id: ${{ secrets.TESTLAB_BUILDER_CLIENT_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Build the lab
-        working-directory: bicep
+      - name: Build
+        env:
+          VM_PASSWORD: ${{ secrets.VM_PASSWORD }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
         run: |
-          az deployment sub create \
+          set -euo pipefail
+          vm_ip=$(az deployment sub create \
             --name testlab-lab \
             --location japaneast \
-            --template-file lab.bicep \
-            --parameters clientIp="$CLIENT_IP" \
-            --output none
-          echo "### Lab is ready" >> "$GITHUB_STEP_SUMMARY"
-          echo "Open the Test Lab web page for the IP address and sign-in details." >> "$GITHUB_STEP_SUMMARY"
+            --template-file bicep/lab.bicep \
+            --parameters clientIp="$CLIENT_IP" adminPassword="$VM_PASSWORD" \
+            --query properties.outputs.publicIp.value --output tsv)
+          echo "::add-mask::$vm_ip"
+          if [ "$PRIVATE_REPO" = "true" ]; then pc="\`$vm_ip\`"
+          else pc="Azure portal > Virtual machines > the \`labvm\` VM > Public IP address"; fi
+          {
+            echo "### Lab is ready"
+            echo "| Remote Desktop | |"
+            echo "|---|---|"
+            echo "| PC | $pc |"
+            echo "| User | \`auser\` |"
+            echo "| Password | The one setup.ps1 showed you |"
+            echo ""
+            echo "Shuts down at 18:30 and is deleted after 19:00 Japan time."
+          } >> "$GITHUB_STEP_SUMMARY"

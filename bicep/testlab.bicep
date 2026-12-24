@@ -1,7 +1,7 @@
 param location string
 param subscriptionSuffix string
 
-// Both come from Key Vault (lab.bicep reads them with getSecret), so both are @secure.
+// The password comes from the GitHub secret VM_PASSWORD (testlab-build.yml).
 @secure()
 param adminUsername string
 

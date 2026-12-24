@@ -1,19 +1,75 @@
 # Test Lab
 
-A Windows test VM on Azure, with a web page (`labapp-<suffix>`) to build, start, stop and connect to it.
+A Windows 11 test VM on Azure, built and deleted with two GitHub buttons. No web page, no app sign-in and no access tokens to create or renew.
 
-* **Sign in** with an email code (its own Entra External ID tenant). Only invited emails get in.
-* **No secrets to type:** one random VM password, kept in Key Vault, shown on the page and reused by every rebuild.
-* **The lab is deleted every night at 19:00 JST** (Lab Cleanup deletes every resource group with "lab" in its name). The web page lives in `vmpanel-<suffix>`, so it stays: press **Build lab** and it's back in 5–10 minutes, with Remote Desktop allowed from your current IP.
-* **IP changed?** Press **Allow my IP**.
-* **Done early?** **Delete lab now** (under Power) removes it right away instead of at 19:00.
-* **Three GitHub workflows:** *deploy app* updates the web page's code (on every push to `app/`); *build lab* creates the VM and *delete lab* removes it (both from buttons on the page). A push never builds or deletes a VM.
+**Status:** Draft. The buttons version was checked with stand-ins for Azure and GitHub, not yet run on a real subscription.
 
-- **Setup:** [bicep/ACCOUNTS-SETUP.md](bicep/ACCOUNTS-SETUP.md). The web app fails to start until the GitHub setup is done and the code is deployed.
-- **How the Azure side fits together:** [bicep/README.md](bicep/README.md)
-- **What changed:** [CHANGELOG.md](CHANGELOG.md)
-- **Lessons and gotchas:** [LEARNINGS.md](LEARNINGS.md)
-- **Handing over to a new session:** [HANDOVER.md](HANDOVER.md) and [PROMPTS.md](PROMPTS.md)
+| I want to | Do |
+|---|---|
+| Build the lab | **Actions > Build lab > Run workflow**. Type your PC's IPv4 address, or leave it empty for the saved one |
+| Find the VM's address | Azure portal > **Virtual machines** > the `labvm` VM > **Public IP address**. If this repo is private, the finished run shows it too |
+| Allow a new IP address | Run **Build lab** again with the new one |
+| Start or stop the VM | Azure portal, on the VM's page |
+| Delete the lab | **Actions > Delete lab > Run workflow** |
+
+**Every day:** the VM shuts down at 18:30 and is deleted after 19:00 Japan time. GitHub can start the delete late. Save your files somewhere else first.
+
+## Set up a subscription (once)
+
+You need the **Owner** role on the subscription and admin rights on this repo.
+
+1. In the Azure portal, open **Cloud Shell** and choose **PowerShell**. Check that it's the right subscription.
+2. Sign in to GitHub. Choose GitHub.com, HTTPS, then the web browser:
+
+   ```powershell
+   gh auth login
+   ```
+
+3. Get the repo and run the setup:
+
+   ```powershell
+   gh repo clone komorebidev/test-lab lab-setup
+   cd lab-setup
+   ./setup.ps1
+   ```
+
+   **Expected:** `Done.` and a VM password. Save it, because it isn't shown again.
+
+4. Run **Build lab**.
+
+**Moving to another tenant or subscription:** run `setup.ps1` there. It replaces the old values in GitHub. Make a new password with `./setup.ps1 -NewVmPassword` if you lost the old one.
+
+## How it signs in without a token
+
+GitHub proves to Azure which repo and branch is running, and Azure answers with a sign-in that lasts only for that run. Nothing expires that you have to renew.
+
+| Saved in GitHub | Secret? |
+|---|---|
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | IDs only. Useless without this repo's `main` branch |
+| `CLIENT_IP` | Your usual address, optional |
+| `VM_PASSWORD` | **Yes.** The Windows password of the VM |
+
+**Warning:** the sign-in has Contributor on the whole subscription, so anyone who can push to `main` can change things in it. Give nobody else write access.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Remote Desktop doesn't connect | Your IP address changed. Run **Build lab** with the new one. Look it up on the PC itself: Cloud Shell and Codespaces show their own address |
+| `Ensure 'client-id' and 'tenant-id' are supplied` | The secrets are missing. Run `setup.ps1` |
+| `AADSTS70021` or `AADSTS700213`, no matching federated identity | The repo was renamed, or the run wasn't on `main`. Run `setup.ps1` again |
+| Azure login fails right after setup | Wait a few minutes and run it again |
+| `QuotaExceeded` or size not available | The subscription doesn't allow 4 CPUs of `Standard_B4ps_v2` in Japan East. Change `vmSize` in `bicep/testlab.bicep`. The image is ARM64, so pick a size with a `p`, such as `Standard_B2ps_v2` |
+| Changing `adminPassword` isn't allowed | The password changed while a lab existed. Run **Delete lab**, then **Build lab** |
+| The lab wasn't deleted at night | GitHub turns timers off in a public repo after 60 days without activity. **Build lab** turns it back on. Run **Delete lab** by hand once |
+
+## Costs
+
+- The VM, its disk and IP address cost money until they're deleted.
+- Data coming in is free. Data going out is free for the first 100 GB a month, then about $0.12 per GB from Japan (December 2026).
+- A student subscription is disabled when its credit runs out.
+
+More: [CHANGELOG.md](CHANGELOG.md), [LEARNINGS.md](LEARNINGS.md), [HANDOVER.md](HANDOVER.md), [PROMPTS.md](PROMPTS.md)
 
 ## Client PC
 

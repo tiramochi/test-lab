@@ -1,61 +1,39 @@
-# Delete the Test Lab now (resource group testlab-<suffix>: VM, disk, network, IP),
-# instead of waiting for the 19:00 cleanup. Build it again with "Build lab".
-#
-# Ways to run it:
-#   - "Delete lab now" on the Test Lab web page, or
-#   - GitHub > Actions > "Test Lab · delete lab" > Run workflow (type: delete)
-#
-# Only ever deletes testlab-<suffix> (never the web app's vmpanel-<suffix>).
-# Uses the same build sign-in and "testlab" environment as testlab-build.yml.
-
-name: Test Lab · delete lab
+# Deletes the lab: VM, disk, network and IP address. Runs every night, or press Run workflow.
+# It only ever deletes testlab-<suffix>.
+name: Delete lab
 
 on:
-  workflow_dispatch:
-    inputs:
-      confirm:
-        description: 'Type "delete" to delete the lab now'
-        required: true
-        default: ""
+  workflow_dispatch: {}
+  schedule:
+    - cron: "0 10 * * *"   # 19:00 Japan time (GitHub uses UTC and can start late)
 
 permissions:
-  id-token: write   # sign in to Azure without a stored password
+  id-token: write
   contents: read
 
 concurrency:
-  group: testlab-lab   # shared with the build: never build and delete at the same time
+  group: testlab-lab   # never build and delete at the same time
   cancel-in-progress: false
 
 jobs:
   delete:
     runs-on: ubuntu-latest
-    environment: testlab
+    if: github.ref == 'refs/heads/main'
     steps:
-      - name: Check the confirmation
-        env:
-          CONFIRM: ${{ inputs.confirm }}
-        run: |
-          if [ "$CONFIRM" != "delete" ]; then
-            echo "::error::Not confirmed. Run it again and type: delete"
-            exit 1
-          fi
-
-      - name: Sign in to Azure
-        uses: azure/login@v2
+      - uses: azure/login@v2
         with:
-          client-id: ${{ secrets.TESTLAB_BUILDER_CLIENT_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Delete the lab resource group
+      - name: Delete
         run: |
-          sub=$(az account show --query id -o tsv)
+          set -euo pipefail
+          sub=$(az account show --query id --output tsv)
           rg="testlab-${sub: -4}"
           if [ "$(az group exists --name "$rg")" != "true" ]; then
-            echo "Nothing to delete: $rg doesn't exist."
-            echo "### Nothing to delete (lab already gone)" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Nothing to delete" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "Deleting $rg…"
           az group delete --name "$rg" --yes
           echo "### Lab deleted" >> "$GITHUB_STEP_SUMMARY"

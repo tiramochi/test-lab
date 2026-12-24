@@ -1,1 +1,0 @@
-$subId = az account show --query id --output tsv; $suffix = $subId.Substring($subId.Length - 4); az webapp log tail --name "labapp-$suffix" --resource-group "vmpanel-$suffix"

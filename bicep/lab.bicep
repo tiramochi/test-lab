@@ -1,36 +1,28 @@
 targetScope = 'subscription'
 
-// The DISPOSABLE half of Test Lab: network + VM in testlab-<suffix>.
-// The nightly cleanup (19:00 JST, pattern *lab*) deletes this resource group; build it again with the
-// "Build lab" button on the web page, the "Test Lab · build lab" GitHub workflow, or:
-//   az deployment sub create --location japaneast --template-file lab.bicep --parameters clientIp=<your IP>
-//
-// No secrets to type: the VM username and password are read from Key Vault
-// (testlabkv-<suffix>, made by main.bicep + setup-testlab.ps1), the same values the
-// web page shows. Re-running it on a lab that exists only updates the RDP rule.
+// The whole lab: network + VM in testlab-<suffix> (last 4 characters of the subscription ID).
+// Built and deleted by the GitHub workflows. Running it again only updates the Remote Desktop rule.
 
-@description('Azure region.')
 param location string = 'japaneast'
 
-@description('Public IPv4 address allowed to connect with Remote Desktop.')
+@description('Public IPv4 address allowed to use Remote Desktop.')
 param clientIp string
 
+@secure()
+param adminPassword string
+
+param adminUsername string = 'auser'
+
 var suffix = substring(subscription().id, length(subscription().id) - 4, 4)
-var labResourceGroupName = 'testlab-${suffix}'
 
-resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
-  name: 'testlabkv-${suffix}'
-  scope: resourceGroup('vmpanel-${suffix}')
-}
-
-resource labResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
-  name: labResourceGroupName
+resource group 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: 'testlab-${suffix}'
   location: location
 }
 
 module network './network.bicep' = {
-  name: 'networkDeployment'
-  scope: labResourceGroup
+  name: 'network'
+  scope: group
   params: {
     location: location
     subscriptionSuffix: suffix
@@ -38,18 +30,16 @@ module network './network.bicep' = {
   }
 }
 
-module testlab './testlab.bicep' = {
-  name: 'testlabDeployment'
-  scope: labResourceGroup
+module vm './testlab.bicep' = {
+  name: 'vm'
+  scope: group
   params: {
     location: location
     subscriptionSuffix: suffix
-    adminUsername: vault.getSecret('vm-admin-username')
-    adminPassword: vault.getSecret('vm-admin-password')
+    adminUsername: adminUsername
+    adminPassword: adminPassword
     subnetId: network.outputs.subnetId
   }
 }
 
-output labResourceGroupName string = labResourceGroupName
-output vmName string = testlab.outputs.vmName
-output vmPublicIpAddress string = testlab.outputs.vmPublicIpAddress
+output publicIp string = vm.outputs.vmPublicIpAddress

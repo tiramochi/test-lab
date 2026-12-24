@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what changed and why, in a few lines.
 
+## 2026-12-24 · GitHub buttons only
+- The web page, its email sign-in, Key Vault and GitHub token are gone. **Build lab** and **Delete lab** in GitHub Actions do the work, and the Azure portal shows the IP address and starts or stops the VM.
+- One `setup.ps1` replaces three setup scripts. It moves the lab to any tenant or subscription.
+- GitHub now deletes the lab every night after 19:00 itself, so it no longer depends on Lab Cleanup.
+- **Fix:** the typed IP address no longer shows in the run log. In a public repo, anyone could read it.
+- The old version is still in the history: `2e49f60`.
+
 ## 2026-12-23 · Setup script: Basics or Full
 - The README's first-time setup script now asks for **Basics** (winget, App Installer, Windows App, Prevent Computer Sleep) or **Full** (Basics plus Azure VPN Client, WinSCP and the DigiCert certificates).
 - It restarts itself as administrator, so it can be pasted into any PowerShell window.
