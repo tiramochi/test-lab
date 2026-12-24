@@ -20,7 +20,7 @@ A Windows 11 test VM on Azure, built and deleted with two GitHub Actions buttons
 - **Never print an IP address** in a log or summary while the repo can be public.
 - **Keep `network.bicep` and `testlab.bicep` names and parameters.** The one-off VM script in the owner's notes uses them.
 - **Keep CRLF line endings** on `bicep/testlab.bicep` and `bicep/network.bicep`.
-- The PC setup script in the README is also in the `shiba23115/toolbox` repo as `Setup-TestLab.ps1`.
+- The PC setup script in the README is also in the `eilesystems/toolbox` repo as `Setup-TestLab.ps1`.
 - Docs stay short and plain. Add a `CHANGELOG.md` entry with each push.
 
 ## Working with the owner

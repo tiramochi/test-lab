@@ -1,6 +1,10 @@
 <#
   One-time setup. Lets this repo's GitHub workflows build and delete the lab in your Azure.
-  Run in Azure Cloud Shell (PowerShell), from this folder, after `gh auth login`.
+  Run in Azure Cloud Shell (PowerShell), after `gh auth login`:
+
+    irm https://raw.githubusercontent.com/tiramochi/test-lab/main/setup.ps1 | iex
+
+  Or run it from a clone. In a clone or fork it sets up that repo, otherwise tiramochi/test-lab.
   Needs the Owner role on the subscription. Safe to run again.
 
     ./setup.ps1                  set up, or repair
@@ -15,8 +19,13 @@ $ErrorActionPreference = 'Stop'
 function Stop-IfFailed($What) { if ($LASTEXITCODE -ne 0) { throw "$What failed. See the error above." } }
 
 # ---- 1. Which repo and which subscription ----
-$repo = gh repo view --json nameWithOwner --jq .nameWithOwner
-Stop-IfFailed 'Reading the GitHub repo (run gh auth login first)'
+gh api user --jq .login | Out-Null
+Stop-IfFailed 'Checking the GitHub sign-in (run gh auth login first)'
+$repo = 'tiramochi/test-lab'
+if (git rev-parse --show-toplevel 2>$null) {
+    $repo = gh repo view --json nameWithOwner --jq .nameWithOwner
+    Stop-IfFailed 'Reading the GitHub repo of this folder'
+}
 $info = gh api "repos/$repo" | ConvertFrom-Json
 Stop-IfFailed 'Reading the GitHub repo'
 $sub = az account show -o json | ConvertFrom-Json

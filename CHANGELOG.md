@@ -2,6 +2,11 @@
 
 Newest first. Each entry: what changed and why, in a few lines.
 
+## 2026-12-24 · Setup in one line
+- `setup.ps1` now runs with `irm … | iex` in Cloud Shell, so there is no repo to clone first. Outside a clone it sets up `tiramochi/test-lab`; in a clone or fork it still sets up that repo.
+- **Fix:** the README and handover used the old account names `komorebidev` and `shiba23115`. Someone else could register those names, so commands must not point at them.
+- Tested with stand-ins for Azure and GitHub, not yet on a real subscription.
+
 ## 2026-12-24 · GitHub buttons only
 - The web page, its email sign-in, Key Vault and GitHub token are gone. **Build lab** and **Delete lab** in GitHub Actions do the work, and the Azure portal shows the IP address and starts or stops the VM.
 - One `setup.ps1` replaces three setup scripts. It moves the lab to any tenant or subscription.

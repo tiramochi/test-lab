@@ -25,19 +25,23 @@ You need the **Owner** role on the subscription and admin rights on this repo.
    gh auth login
    ```
 
-3. Get the repo and run the setup:
+3. Run the setup. Check that it names the right repo and subscription before you type `y`:
 
    ```powershell
-   gh repo clone komorebidev/test-lab lab-setup
-   cd lab-setup
-   ./setup.ps1
+   irm https://raw.githubusercontent.com/tiramochi/test-lab/main/setup.ps1 | iex
    ```
 
    **Expected:** `Done.` and a VM password. Save it, because it isn't shown again.
 
 4. Run **Build lab**.
 
-**Moving to another tenant or subscription:** run `setup.ps1` there. It replaces the old values in GitHub. Make a new password with `./setup.ps1 -NewVmPassword` if you lost the old one.
+**Moving to another tenant or subscription:** run the same command there. It replaces the old values in GitHub.
+
+**Lost the VM password?** Run **Delete lab**, then make a new one:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tiramochi/test-lab/main/setup.ps1))) -NewVmPassword
+```
 
 ## How it signs in without a token
 

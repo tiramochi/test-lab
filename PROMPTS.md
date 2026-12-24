@@ -73,3 +73,4 @@ Every prompt from the original session, one line each: what was asked → what w
 ## GitHub buttons only
 
 51. "Update the current test lab to be GitHub buttons only; can the Actions be made without tokens?" → yes, no tokens; removed the web page, sign-in and Key Vault, added `setup.ps1` and a nightly delete. Tested with stand-ins only.
+52. "Add irm to the README" for `setup.ps1` → one-line setup, made the script work outside a clone, replaced old account names. Tested with stand-ins only.
